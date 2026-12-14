@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Kind of Woman — Para Ángeles</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #08050c;
+      color: #fff6fa;
+      font-family: "Georgia", "Times New Roman", serif;
+      user-select: none;
+    }
+
+    .fondo-edit {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(190, 35, 85, 0.25), transparent 52%),
+        radial-gradient(circle at 20% 80%, rgba(255, 175, 130, 0.12), transparent 50%),
+        radial-gradient(circle at 82% 22%, rgba(145, 90, 210, 0.14), transparent 48%),
+        linear-gradient(170deg, #140b1d 0%, #09050e 65%, #040207 100%);
+      z-index: 0;
+    }
+
+    .vhs-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.02) 0px,
+          rgba(255, 255, 255, 0.02) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        radial-gradient(circle at center, transparent 55%, rgba(0, 0, 0, 0.72) 100%);
+    }
+
+    canvas#lienzo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .hud-superior {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      z-index: 5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.76rem;
+      letter-spacing: 1.5px;
+      color: rgba(255, 230, 240, 0.72);
+      pointer-events: none;
+    }
+
+    .rec {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .punto-rec {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff4d7d;
+      box-shadow: 0 0 10px #ff4d7d;
+      animation: parpadeo 1.4s infinite ease-in-out;
+    }
+
+    @keyframes parpadeo {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .centro {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 56px 20px 26px;
+      pointer-events: none;
+    }
+
+    .cancion-tag {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: rgba(255, 214, 231, 0.85);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 214, 231, 0.2);
+      padding: 6px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+
+    .subtitulos-box {
+      text-align: center;
+      max-width: 580px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 4px;
+    }
+
+    .titulo-cancion-destacado {
+      font-size: clamp(1.55rem, 6vw, 2.4rem);
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+      color: #fff5f9;
+      text-shadow:
+        0 2px 16px rgba(255, 95, 150, 0.75),
+        0 0 34px rgba(255, 160, 195, 0.38);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .titulo-cancion-destacado.cambiando {
+      opacity: 0;
+      transform: translateY(7px) scale(0.98);
+    }
+
+    .dedicatoria-fija {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: clamp(0.92rem, 3.4vw, 1.05rem);
+      letter-spacing: 1.3px;
+      color: #ffd1e3;
+      text-shadow: 0 0 12px rgba(255, 130, 180, 0.45);
+    }
+
+    .barra-progreso {
+      width: min(260px, 72vw);
+      height: 3px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .barra-progreso-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #e11d48, #fda4af);
+      border-radius: 999px;
+      transition: width 0.2s linear;
+    }
+
+    .controles {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+      margin-top: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-edit {
+      cursor: pointer;
+      border: 1px solid rgba(255, 195, 220, 0.32);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff0f6;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.8rem;
+      padding: 8px 15px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-edit:active {
+      transform: scale(0.95);
+    }
+
+    #yt-wrapper {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0.001;
+      pointer-events: none;
+      left: -9999px;
+      top: -9999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="fondo-edit"></div>
+  <canvas id="lienzo"></canvas>
+  <div class="vhs-overlay"></div>
+
+  <div class="hud-superior">
+    <div class="rec"><span class="punto-rec"></span><span>REC • 00:48:00</span></div>
+    <div>2026 • ÁNGELES</div>
+  </div>
+
+  <div class="centro">
+    <div class="cancion-tag">♪ Mac DeMarco — My Kind of Woman</div>
+
+    <div class="subtitulos-box">
+      <div id="fraseEdit" class="titulo-cancion-destacado">“My Kind of Woman”</div>
+      <div class="dedicatoria-fija">Te amo muchísimo Ángeles ❤️</div>
+      <div class="barra-progreso">
+        <div id="progreso" class="barra-progreso-fill"></div>
+      </div>
+      <div class="controles">
+        <button id="btnMusica" type="button" class="btn-edit">▶ Reproducir canción</button>
+        <button id="btnDestello" type="button" class="btn-edit">✨ Destellos</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="yt-wrapper">
+    <div id="yt-player"></div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById("lienzo");
+      const ctx = canvas.getContext("2d");
+      const fraseEdit = document.getElementById("fraseEdit");
+      const progreso = document.getElementById("progreso");
+      const btnMusica = document.getElementById("btnMusica");
+      const btnDestello = document.getElementById("btnDestello");
+
+      let w = window.innerWidth || 390;
+      let h = window.innerHeight || 844;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function ajustar() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth || document.documentElement.clientWidth || 390;
+        h = window.innerHeight || document.documentElement.clientHeight || 844;
+        canvas.width = Math.max(1, Math.floor(w * dpr));
+        canvas.height = Math.max(1, Math.floor(h * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      ajustar();
+      window.addEventListener("resize", ajustar);
+
+      // Frases del edit centradas en "My Kind of Woman" y tu dedicatoria
+      const frasesEdit = [
+        "“My Kind of Woman”",
+        "Eres exactamente la mujer que siempre soñé",
+        "“My Kind of Woman” — Para ti, Ángeles",
+        "Cada latido mío lleva tu nombre ❤️"
+      ];
+      let indiceFrase = 0;
+
+      setInterval(function () {
+        fraseEdit.classList.add("cambiando");
+        setTimeout(function () {
+          indiceFrase = (indiceFrase + 1) % frasesEdit.length;
+          fraseEdit.textContent = frasesEdit[indiceFrase];
+          fraseEdit.classList.remove("cambiando");
+        }, 440);
+      }, 3600);
+
+      // Partículas de luz cálida y polvo dorado flotando
+      const particulas = Array.from({ length: 58 }, function () {
+        return {
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: 0.8 + Math.random() * 2.1,
+          vy: 0.22 + Math.random() * 0.5,
+          vx: (Math.random() - 0.5) * 0.24,
+          fase: Math.random() * Math.PI * 2,
+          dorada: Math.random() > 0.55
+        };
+      });
+
+      const destellos = [];
+
+      function lanzarDestellos(cx, cy, cantidad) {
+        for (let i = 0; i < cantidad; i++) {
+          const ang = (Math.PI * 2 * i) / cantidad + Math.random() * 0.35;
+          const vel = 1.1 + Math.random() * 2.6;
+          destellos.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(ang) * vel,
+            vy: Math.sin(ang) * vel - 0.7,
+            r: 1.8 + Math.random() * 2.6,
+            alfa: 1,
+            dorada: Math.random() > 0.4
+          });
+        }
+        if (destellos.length > 140) {
+          destellos.splice(0, destellos.length - 140);
+        }
+      }
+
+      // Silueta orgánica y proporcionada de corazón (sin punta exagerada ni lóbulos de caricatura)
+      function trazarCorazonOrganico(escala) {
+        ctx.beginPath();
+        ctx.moveTo(0, 42 * escala);
+        ctx.bezierCurveTo(
+          -52 * escala, 12 * escala,
+          -96 * escala, -34 * escala,
+          -84 * escala, -78 * escala
+        );
+        ctx.bezierCurveTo(
+          -74 * escala, -114 * escala,
+          -28 * escala, -120 * escala,
+          0, -84 * escala
+        );
+        ctx.bezierCurveTo(
+          28 * escala, -120 * escala,
+          74 * escala, -114 * escala,
+          84 * escala, -78 * escala
+        );
+        ctx.bezierCurveTo(
+          96 * escala, -34 * escala,
+          52 * escala, 12 * escala,
+          0, 42 * escala
+        );
+        ctx.closePath();
+      }
+
+      // Corazón 3D realista con volumen, luz subsuperficial, reflejos y fibras luminosas
+      function dibujarCorazonRealista(cx, cy, escala, tiempo) {
+        // Doble latido fisiológico realista ("lub-dub")
+        const ciclo = (tiempo * 1.15) % 1;
+        const lub = Math.exp(-Math.pow((ciclo - 0.14) / 0.045, 2)) * 0.065;
+        const dub = Math.exp(-Math.pow((ciclo - 0.30) / 0.055, 2)) * 0.042;
+        const latido = 1 + lub + dub;
+
+        ctx.save();
+        ctx.translate(cx, cy + 22 * escala);
+        ctx.scale(escala * latido, escala * latido);
+
+        // 1. Aura atmosférica profunda
+        const aura = ctx.createRadialGradient(0, -36, 12, 0, -36, 175);
+        aura.addColorStop(0, "rgba(225, 29, 72, 0.36)");
+        aura.addColorStop(0.5, "rgba(159, 18, 57, 0.14)");
+        aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, -36, 175, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Sombra proyectada detrás para darle relieve
+        ctx.save();
+        ctx.translate(0, 14);
+        ctx.filter = "blur(14px)";
+        trazarCorazonOrganico(1.02);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Cuerpo principal con sombreado esférico tridimensional
+        ctx.save();
+        trazarCorazonOrganico(1);
+        const gradCuerpo = ctx.createRadialGradient(-28, -68, 8, 6, -34, 122);
+        gradCuerpo.addColorStop(0, "#ff8fa3");
+        gradCuerpo.addColorStop(0.24, "#e11d48");
+        gradCuerpo.addColorStop(0.68, "#881337");
+        gradCuerpo.addColorStop(1, "#3b0718");
+        ctx.fillStyle = gradCuerpo;
+        ctx.fill();
+
+        // Recortamos dentro del corazón para añadir luz interna, profundidad y reflejos
+        ctx.clip();
+
+        // Luz cálida interna (subsurface scattering) que pulsa con el latido
+        const luzInterna = ctx.createRadialGradient(0, -42, 4, 0, -42, 78);
+        luzInterna.addColorStop(0, "rgba(255, 210, 220, " + (0.35 + lub * 3) + ")");
+        luzInterna.addColorStop(0.55, "rgba(244, 63, 94, 0.15)");
+        luzInterna.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = luzInterna;
+        ctx.fillRect(-120, -140, 240, 200);
+
+        // Sombra envolvente en el borde inferior derecho para volumen
+        const sombraBorde = ctx.createLinearGradient(-70, -110, 75, 45);
+        sombraBorde.addColorStop(0, "rgba(255, 255, 255, 0)");
+        sombraBorde.addColorStop(0.65, "rgba(20, 4, 12, 0.15)");
+        sombraBorde.addColorStop(1, "rgba(10, 2, 6, 0.62)");
+        ctx.fillStyle = sombraBorde;
+        ctx.fillRect(-120, -140, 240, 200);
+
+        // Finas líneas orgánicas internas sutiles
+        ctx.strokeStyle = "rgba(255, 195, 210, 0.14)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(0, -78);
+        ctx.quadraticCurveTo(-18, -42, -36, -16);
+        ctx.moveTo(-12, -55);
+        ctx.quadraticCurveTo(-36, -52, -58, -44);
+        ctx.moveTo(4, -68);
+        ctx.quadraticCurveTo(22, -38, 34, -12);
+        ctx.stroke();
+
+        // Reflejo especular suave en el lóbulo izquierdo
+        ctx.save();
+        ctx.translate(-38, -74);
+        ctx.rotate(-0.42);
+        const gradReflejo = ctx.createRadialGradient(0, 0, 1, 0, 0, 26);
+        gradReflejo.addColorStop(0, "rgba(255, 255, 255, 0.45)");
+        gradReflejo.addColorStop(0.55, "rgba(255, 225, 235, 0.14)");
+        gradReflejo.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = gradReflejo;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Contraluz sutil en el borde derecho (rim light)
+        ctx.strokeStyle = "rgba(255, 190, 210, 0.35)";
+        ctx.lineWidth = 2.2;
+        trazarCorazonOrganico(0.985);
+        ctx.stroke();
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      // YouTube IFrame API: "My Kind Of Woman" - Mac DeMarco (arranca en el estribillo: 48s)
+      let ytPlayer = null;
+      let ytListo = false;
+      let reproduciendo = false;
+
+      window.onYouTubeIframeAPIReady = function () {
+        ytPlayer = new YT.Player("yt-player", {
+          videoId: "wIuB3P4BBmA",
+          playerVars: {
+            autoplay: 0,
+            controls: 0,
+            rel: 0,
+            playsinline: 1,
+            start: 48,
+            loop: 1,
+            playlist: "wIuB3P4BBmA"
+          },
+          events: {
+            onReady: function () {
+              ytListo = true;
+            },
+            onStateChange: function (event) {
+              if (event.data === YT.PlayerState.PLAYING) {
+                reproduciendo = true;
+                btnMusica.textContent = "❚❚ Pausar canción";
+              } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
+                reproduciendo = false;
+                btnMusica.textContent = "▶ Reproducir canción";
+              }
+            }
+          }
+        });
+      };
+
+      function alternarCancion() {
+        if (!ytListo || !ytPlayer) {
+          btnMusica.textContent = "Cargando canción...";
+          return;
+        }
+        if (reproduciendo) {
+          ytPlayer.pauseVideo();
+        } else {
+          ytPlayer.unMute();
+          ytPlayer.setVolume(85);
+          if (ytPlayer.getCurrentTime() < 45) {
+            ytPlayer.seekTo(48, true);
+          }
+          ytPlayer.playVideo();
+        }
+      }
+
+      btnMusica.addEventListener("click", function () {
+        alternarCancion();
+        lanzarDestellos(w * 0.5, h * 0.42, 16);
+      });
+
+      btnDestello.addEventListener("click", function () {
+        lanzarDestellos(w * 0.5, h * 0.42, 22);
+      });
+
+      window.addEventListener("pointerdown", function (e) {
+        if (e.target && e.target.closest("button")) return;
+        lanzarDestellos(e.clientX, e.clientY, 12);
+      });
+
+      const inicio = performance.now();
+
+      function animar(ahora) {
+        const t = (ahora - inicio) / 1000;
+        ctx.clearRect(0, 0, w, h);
+
+        if (ytListo && ytPlayer && typeof ytPlayer.getCurrentTime === "function" && typeof ytPlayer.getDuration === "function") {
+          const dur = ytPlayer.getDuration();
+          if (dur > 0) {
+            const pctReal =
